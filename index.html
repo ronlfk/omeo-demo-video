@@ -197,6 +197,15 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 .video-overlay .vo-word{font-family:var(--font-d);font-weight:700;font-size:28px;letter-spacing:-.02em;color:var(--fg-3)}
 .video-overlay .vo-word span{opacity:.55}
 .video-overlay .vo-tag{font-size:14px;color:var(--fg-3);max-width:260px}
+.rec-cue{position:fixed;top:20px;left:50%;transform:translate(-50%,0);z-index:1200;display:flex;align-items:center;gap:16px;max-width:min(640px,calc(100vw - 32px));background:rgba(16,16,18,.97);border:1px solid rgba(255,107,94,.5);border-radius:18px;padding:14px 16px 14px 20px;box-shadow:0 20px 56px rgba(0,0,0,.72);animation:reccuein .55s cubic-bezier(.16,1,.3,1) both}
+@keyframes reccuein{from{opacity:0;transform:translate(-50%,-26px)}to{opacity:1;transform:translate(-50%,0)}}
+.rec-cue.out{animation:reccueout .3s ease forwards}
+@keyframes reccueout{to{opacity:0;transform:translate(-50%,-22px)}}
+.rec-cue-dot{flex:none;width:13px;height:13px;border-radius:50%;background:#ff3b30;animation:recdot 1.5s ease-out infinite}
+@keyframes recdot{0%{box-shadow:0 0 0 0 rgba(255,59,48,.8)}70%{box-shadow:0 0 0 15px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
+.rec-cue-txt{font-size:15px;line-height:1.45;color:var(--fg-2);text-align:left}
+.rec-cue-txt b{display:block;font-size:17px;color:var(--fg);margin-bottom:3px}
+.rec-cue-btn{flex:none;font-size:14px;font-weight:700;border-radius:999px;padding:10px 18px;background:var(--raised);color:var(--fg);white-space:nowrap}
 .start-chatting-btn{font-family:var(--font-d);font-weight:700;font-size:17px;color:#fff;background:var(--grad);padding:16px 38px;border-radius:999px;box-shadow:0 10px 28px rgba(232,74,60,.4);letter-spacing:.02em}
 .vo-spinner{width:38px;height:38px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--warm);animation:vo-spin .8s linear infinite}
 @keyframes vo-spin{to{transform:rotate(360deg)}}
@@ -1158,9 +1167,23 @@ function onPrepareVideo(mode){
           '</div>'+
         '</div>'+
       '</main>'+
-    '</div>';
+    '</div>'+
+    recCueHTML();
   ov.classList.add('show');
   ov.classList.add('wide');
+}
+function recCueHTML(){
+  return '<div class="rec-cue" id="recCue">'+
+    '<span class="rec-cue-dot"></span>'+
+    '<span class="rec-cue-txt"><b>Start your screen recorder now 🎥</b>'+
+      'This home screen is already part of the video — record from here, then hit <b style="display:inline;font-size:inherit">Start text chat</b>.</span>'+
+    '<button class="rec-cue-btn" onclick="hideRecCue()">I’m recording</button>'+
+  '</div>';
+}
+function hideRecCue(){
+  const c=document.getElementById('recCue'); if(!c)return;
+  c.classList.add('out');
+  setTimeout(function(){ if(c.parentNode)c.parentNode.removeChild(c); },320);
 }
 function searchingHTML(sec){
   const title='Looking for someone…';
