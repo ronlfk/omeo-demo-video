@@ -164,7 +164,9 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 .sp .sendbtn{width:36px;height:36px}
 .sp .msg-av{width:22px;height:22px}
 
-.video-tools{display:flex;justify-content:center;padding:8px 14px;border-top:1px solid var(--line-soft);background:var(--panel);flex:none}
+.video-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 14px;border-top:1px solid var(--line-soft);background:var(--panel);flex:none}
+.video-note{direction:rtl;font-size:12px;font-weight:700;color:var(--fg-2);text-align:center;line-height:1.5;width:100%}
+.video-note b{color:var(--warm-text)}
 .video-btn{font-size:13px;font-weight:700;color:var(--fg-2);background:var(--raised);border-radius:999px;padding:8px 18px;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
 .video-btn:hover{background:var(--raised-2)}
 .video-btn.primary{color:#fff;background:var(--grad)}
@@ -626,7 +628,7 @@ const USERS=[
 const byId=id=>USERS.find(u=>u.id===id);
 function setImg(im,u){ if(im&&u) im.src=u.photo; }
 
-const MK='omeo_v8_msgs', TK='omeo_v8_typ', SK='omeo_v8_sel';
+const MK='omeo_v8_msgs', TK='omeo_v8_typ', SK='omeo_v8_sel', QK='omeo_v8_queue';
 const getMsgs=()=>{try{return JSON.parse(localStorage.getItem(MK)||'[]')}catch(e){return[]}};
 const saveMsgs=m=>localStorage.setItem(MK,JSON.stringify(m));
 const clearMsgs=()=>{localStorage.removeItem(MK);localStorage.removeItem(TK)};
@@ -635,6 +637,9 @@ const saveSel=s=>localStorage.setItem(SK,JSON.stringify(s));
 const getTyp=()=>{try{return JSON.parse(localStorage.getItem(TK)||'null')||{}}catch(e){return{}}};
 const setTyp=(side,on)=>{const t=getTyp();if(on)t[side]=Date.now();else delete t[side];localStorage.setItem(TK,JSON.stringify(t))};
 const isTyp=side=>{const t=getTyp();return t[side]&&Date.now()-t[side]<3000};
+const emptyQueue=()=>({items:[],idx:0,armed:false});
+const getQueue=()=>{try{return JSON.parse(localStorage.getItem(QK)||'null')||emptyQueue()}catch(e){return emptyQueue()}};
+const saveQueue=q=>localStorage.setItem(QK,JSON.stringify(q));
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const fmt=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
 
@@ -804,8 +809,9 @@ function doSend(){
   const delay=readDelay('ti-delay');
   const msgs=getMsgs(); msgs.push({side:mySide,text:txt,ts:Date.now(),delay:delay}); saveMsgs(msgs);
   inp.value=''; document.getElementById('sb').disabled=true; setTyp(mySide,false); renderChat();
+  autoReply('single',mySide);
 }
-function doClear(){if(!confirm('Clear the chat?'))return;clearMsgs();chatState.count=0;renderChat();}
+function doClear(){if(!confirm('Clear the chat?'))return;clearMsgs();chatState.count=0;const q=getQueue();q.idx=0;saveQueue(q);renderChat();}
 
 function renderSplit(){
   const sel=getSel();
@@ -829,8 +835,9 @@ function splitSend(side){
   const delay=readDelay('si'+side+'-delay');
   const msgs=getMsgs(); msgs.push({side:side,text:txt,ts:Date.now(),delay:delay}); saveMsgs(msgs);
   inp.value=''; document.getElementById('ss'+side).disabled=true; setTyp(side,false); renderSplit();
+  autoReply('split',side);
 }
-function doClearSplit(){if(!confirm('Clear the chat?'))return;clearMsgs();splitStateA.count=0;splitStateB.count=0;renderSplit();}
+function doClearSplit(){if(!confirm('Clear the chat?'))return;clearMsgs();splitStateA.count=0;splitStateB.count=0;const q=getQueue();q.idx=0;saveQueue(q);renderSplit();}
 
 function init(){
   if(SPLIT){initSplit();return;}
@@ -906,11 +913,15 @@ function initSplit(){
 }
 
 
-let VIDEO_SCRIPT=null;
 function onEndChatForVideo(mode){
-  VIDEO_SCRIPT=getMsgs().slice();
+  const mine=mode==='split'?'a':mySide;
+  const items=getMsgs().filter(m=>m.side!==mine).map(m=>({text:m.text,delay:(m.delay!=null?m.delay:2)}));
+  saveQueue({items:items,idx:0,armed:false});
   const btnId=mode==='split'?'videoToolsBtnSplit':'videoToolsBtn';
-  document.getElementById(btnId).outerHTML='<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 הכן סרטון</button>';
+  const bar=document.getElementById(mode==='split'?'videoToolsSplitBar':'videoTools');
+  bar.innerHTML=
+    '<div class="video-note">🎬 <b>אפשר להתחיל לצלם.</b> '+items.length+' תשובות מוכנות — אחרי כל הודעה שתשלח היא תענה לבד.</div>'+
+    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 הכן סרטון</button>';
 }
 function onPrepareVideo(mode){
   const ov=document.getElementById(mode==='split'?'videoOverlaySplit':'videoOverlay');
@@ -1009,8 +1020,8 @@ function onVideoStartChatting(mode){
     ov.innerHTML='';
     clearMsgs();
     chatState.count=0; splitStateA.count=0; splitStateB.count=0;
+    const q=getQueue(); q.idx=0; q.armed=true; saveQueue(q);
     if(mode==='split'){renderSplit();}else{renderChat();}
-    replayVideoScript(VIDEO_SCRIPT||[],mode);
   },3200);
 }
 // Types text one character at a time into a real composer input, so the video shows someone
@@ -1036,33 +1047,29 @@ function typeIntoInput(el,text,totalMs,done){
   }
   typeNext();
 }
-function replayVideoScript(script,mode){
-  const isSplit=mode==='split';
-  const render=isSplit?renderSplit:renderChat;
-  const partner=mySide==='a'?'b':'a';
-  let i=0,prevSide=null;
-  function step(){
-    if(i>=script.length)return;
-    const m=script[i];
-    const delayMs=Math.max(600,(m.delay!=null?m.delay:2)*1000);
-    function finish(){
-      const msgs=getMsgs();msgs.push({side:m.side,text:m.text,ts:Date.now(),delay:m.delay});saveMsgs(msgs);
-      render();
-      prevSide=m.side;
-      i++;
-      step();
-    }
-    if(isSplit){
-      const inputEl=document.getElementById(m.side==='a'?'sia':'sib');
-      typeIntoInput(inputEl,m.text,delayMs,finish);
-    } else if(m.side===mySide){
-      typeIntoInput(document.getElementById('ti'),m.text,delayMs,finish);
-    } else {
-      setTyp(partner,true); render();
-      setTimeout(()=>{ setTyp(partner,false); finish(); },delayMs);
-    }
+// While filming: every message he sends live pulls her next scripted line off the queue,
+// which lands after the delay he gave that line.
+function autoReply(mode,mine){
+  const q=getQueue();
+  if(!q.armed||q.idx>=q.items.length)return;
+  const item=q.items[q.idx];
+  q.idx++; saveQueue(q);
+  const partner=mine==='a'?'b':'a';
+  const delayMs=Math.max(600,(item.delay!=null?item.delay:2)*1000);
+  const render=mode==='split'?renderSplit:renderChat;
+  function send(){
+    setTyp(partner,false);
+    const msgs=getMsgs(); msgs.push({side:partner,text:item.text,ts:Date.now(),delay:item.delay}); saveMsgs(msgs);
+    render();
   }
-  step();
+  if(mode==='split'){
+    typeIntoInput(document.getElementById('si'+partner),item.text,delayMs,send);
+  } else {
+    // The other window only sees the dots, and they go stale after 3s, so keep them alive.
+    setTyp(partner,true); render();
+    const keepAlive=setInterval(()=>{setTyp(partner,true);render();},1500);
+    setTimeout(()=>{clearInterval(keepAlive);send();},delayMs);
+  }
 }
 init();
 </script>
