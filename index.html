@@ -757,6 +757,7 @@ function launch(mode){
 }
 function goHome(){location.href=location.origin+location.pathname;}
 function goSplit(){location.href=location.origin+location.pathname+'?split=1';}
+function goRecord(){location.href=location.origin+location.pathname+'?side=a';}
 // This window is one side of the conversation, the way a real user sees it: it records,
 // it never writes the script. Writing one needs both sides, which is Split View.
 function renderSingleTools(){
@@ -908,7 +909,7 @@ function tourStepsFor(mode){
     {title:'Welcome 👋',body:'This tool builds a fake conversation that looks exactly like the real site, so you can record a video from it. We’ll walk you through it.'},
     {sel:'.users-scroll',title:'Step 1 — pick yourself',body:'These are the profiles. Tap the one <b>you</b> will be in the conversation.'},
     {sel:'#btn-row-next',title:'Then the other side',body:'Hit <b>Next</b>, and on the same screen pick the profile of whoever is talking to you.'},
-    {title:'How to open it',body:'At the end you’ll choose a view. <b>Split View</b> shows both sides on one screen — the easiest one to record.'}
+    {title:'How to open it',body:'At the end pick <b>Split View</b> — that is where you write the script, with both sides on one screen. The recording happens afterwards, in a single window.'}
   ];
   if(mode==='single')return[
     {title:'Recording window 🎥',body:'This window is <b>one side</b> of the conversation, exactly as a real user sees it. The script isn’t written here — it’s written in <b>Split View</b>, where you control both sides.'},
@@ -921,13 +922,13 @@ function tourStepsFor(mode){
   const btn=isSplit?'#videoToolsBtnSplit':'#videoToolsBtn';
   const top=isSplit?'.brandBar-actions':'.head';
   return[
-    {title:'How to record a video',body:'Three steps: <b>write a script</b>, <b>lock it in</b>, then <b>record live</b>. Let’s go through them.'},
+    {title:'Where the script is written',body:'This screen is for <b>writing</b> — both sides, on one screen. The video itself is recorded later, in a single window.'},
     {sel:inp,title:'Step 1 — write the script',body:'Type the whole conversation here: your messages and her replies'+(isSplit?', each side from its own field.':'.')+' This is not the recording yet — just writing.'},
     {sel:del,title:'How long she waits',body:'Before each of <b>her</b> replies, set how many seconds she waits before answering while you record. That is what gives the chat a natural rhythm.'},
     {sel:btn,title:'Step 2 — lock the script',body:'Finished writing? Hit <b>🏁 Done writing</b>. All her replies are saved to a queue, and you will see a note that you can start recording.'},
-    {sel:btn,title:'Now start recording',body:'Start your screen recorder, then hit <b>🎬 Prepare video</b> — the real site’s home screen opens, exactly as a user sees it.'},
-    {title:'Home screen and matching',body:'There you hit <b>START CHATTING</b>. A real searching animation runs, and then the chat opens empty — ready to record.'},
-    {sel:inp,title:'Step 3 — talk to her live',body:'From here just type. After <b>every</b> message you send, she starts typing and replies on her own — following the queue and the seconds you set. You do not have to type exactly what you wrote in the script.'},
+    {sel:btn,title:'Step 3 — go record',body:'Then hit <b>🎥 Go record</b>. It opens the <b>recording window</b>: one side of the chat, exactly as a real user sees it. That is the window you film.'},
+    {title:'In the recording window',body:'There you start your screen recorder, hit <b>🎬 Prepare video</b>, then <b>START CHATTING</b> — the searching animation runs and the chat opens empty.'},
+    {title:'Then talk to her live',body:'From there you just type. After <b>every</b> message you send, she starts typing and replies on her own — following the queue and the seconds you set. You do not have to type exactly what you wrote here.'},
     {sel:top,title:'Want another take?',body:'<b>✕</b> clears the chat and resets the queue to the start, so you can record again. <b>+</b> takes you back to picking profiles.'}
   ];
 }
@@ -1086,8 +1087,8 @@ function onEndChatForVideo(mode){
   const btnId=mode==='split'?'videoToolsBtnSplit':'videoToolsBtn';
   const bar=document.getElementById(mode==='split'?'videoToolsSplitBar':'videoTools');
   bar.innerHTML=
-    '<div class="video-note">🎬 <b>Ready to record.</b> '+items.length+' replies queued — after every message you send, she replies on her own.</div>'+
-    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 Prepare video</button>'+
+    '<div class="video-note">✅ <b>Script locked.</b> '+items.length+' replies queued. The video itself is shot in a <b>single window</b> — go there to record.</div>'+
+    '<button class="video-btn primary" id="'+btnId+'" onclick="goRecord()">🎥 Go record</button>'+
     '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ How it works</button>'+
     '<button class="video-btn" onclick="resetAll()">↺ Start over</button>';
 }
