@@ -745,24 +745,12 @@ function setupNext(){
 
 function launch(mode){
   if(!selA||!selB)return;
-  saveSel({a:selA,b:selB}); clearMsgs(); localStorage.removeItem(QK);
+  saveSel({a:selA,b:selB}); clearMsgs();
   const base=location.origin+location.pathname;
-  if(mode==='split'){location.href=base+'?split=1';}
-  else{
-    const sw=screen.availWidth||window.outerWidth, sh=screen.availHeight||window.outerHeight;
-    const half=Math.floor(sw/2), f='resizable=yes,scrollbars=yes,width='+half+',height='+sh;
-    // A window.open onto a name that is already open reuses that window and drops the
-    // size and position, so a second click looked like only one window opened. Unique
-    // names each time, then place them explicitly in case the browser ignored the hints.
-    const stamp=Date.now();
-    const wA=window.open(base+'?side=a','omeo_a_'+stamp,f+',left=0,top=0');
-    const wB=window.open(base+'?side=b','omeo_b_'+stamp,f+',left='+half+',top=0');
-    [[wA,0],[wB,half]].forEach(function(p){
-      if(!p[0])return;
-      try{p[0].resizeTo(half,sh);p[0].moveTo(p[1],0);}catch(e){}
-    });
-    if(!wA||!wB)alert('Your browser blocked one of the windows. Allow pop-ups for this page, then hit Two Windows again.');
-  }
+  // Going straight to record keeps the script you already wrote; writing starts a new one.
+  if(mode==='record'){location.href=base+'?side=a';return;}
+  localStorage.removeItem(QK);
+  location.href=base+'?split=1';
 }
 function goHome(){location.href=location.origin+location.pathname;}
 function goSplit(){location.href=location.origin+location.pathname+'?split=1';}
@@ -918,7 +906,7 @@ function tourStepsFor(mode){
     {title:'Welcome 👋',body:'This tool builds a fake conversation that looks exactly like the real site, so you can record a video from it. We’ll walk you through it.'},
     {sel:'.users-scroll',title:'Step 1 — pick yourself',body:'These are the profiles. Tap the one <b>you</b> will be in the conversation.'},
     {sel:'#btn-row-next',title:'Then the other side',body:'Hit <b>Next</b>, and on the same screen pick the profile of whoever is talking to you.'},
-    {title:'How to open it',body:'At the end pick <b>Split View</b> — that is where you write the script, with both sides on one screen. The recording happens afterwards, in a single window.'}
+    {title:'The two steps',body:'Then hit <b>✍️ Write the script</b> — both sides on one screen. When it is locked you are handed to the recording window. <b>🎥 Record</b> goes straight there, for a script you already wrote.'}
   ];
   if(mode==='single')return[
     {title:'Recording window 🎥',body:'This window is <b>one side</b> of the conversation, exactly as a real user sees it. The script isn’t written here — it’s written in <b>Split View</b>, where you control both sides.'},
@@ -1019,7 +1007,7 @@ function initSetup(){
   document.getElementById('s-setup').style.display='flex'; buildGrid();
   const footer=document.querySelector('.setup-footer');
   const lr=document.createElement('div'); lr.className='btn-row'; lr.id='btn-row-launch'; lr.style.display='none';
-  lr.innerHTML='<button class="sbtn p" onclick="launch(\'windows\')">📱 Two Windows</button><button class="sbtn s" onclick="launch(\'split\')">⬛ Split View</button>';
+  lr.innerHTML='<button class="sbtn p" onclick="launch(\'split\')">✍️ Write the script</button><button class="sbtn s" onclick="launch(\'record\')">🎥 Record</button>';
   footer.appendChild(lr);
   maybeAutoTour('setup');
 }
