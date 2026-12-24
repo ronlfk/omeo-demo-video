@@ -357,6 +357,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
     <div class="video-tools" id="videoTools">
       <button class="video-btn" id="videoToolsBtn" onclick="onEndChatForVideo('single')">🏁 Done writing</button>
       <button class="video-btn" onclick="startTour('single')">❓ How it works</button>
+      <button class="video-btn" onclick="resetAll()">↺ Start over</button>
     </div>
     <div class="video-overlay" id="videoOverlay"></div>
   </div>
@@ -393,6 +394,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
       <div class="video-tools" id="videoToolsSplitBar">
         <button class="video-btn" id="videoToolsBtnSplit" onclick="onEndChatForVideo('split')">🏁 Done writing</button>
         <button class="video-btn" onclick="startTour('split')">❓ How it works</button>
+        <button class="video-btn" onclick="resetAll()">↺ Start over</button>
       </div>
     </div>
   </div>
@@ -747,7 +749,7 @@ function setupNext(){
 
 function launch(mode){
   if(!selA||!selB)return;
-  saveSel({a:selA,b:selB}); clearMsgs();
+  saveSel({a:selA,b:selB}); clearMsgs(); localStorage.removeItem(QK);
   const base=location.origin+location.pathname;
   if(mode==='split'){location.href=base+'?split=1';}
   else{
@@ -758,6 +760,14 @@ function launch(mode){
   }
 }
 function goHome(){location.href=location.origin+location.pathname;}
+function resetAll(){
+  if(!confirm('Start over? This clears the conversation, the queued replies and the chosen profiles.'))return;
+  clearMsgs();
+  localStorage.removeItem(QK);
+  localStorage.removeItem(SK);
+  chatState.count=0; splitStateA.count=0; splitStateB.count=0;
+  location.href=location.origin+location.pathname;
+}
 
 let mySide=SIDE, typT=null;
 
@@ -1055,7 +1065,8 @@ function onEndChatForVideo(mode){
   bar.innerHTML=
     '<div class="video-note">🎬 <b>Ready to record.</b> '+items.length+' replies queued — after every message you send, she replies on her own.</div>'+
     '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 Prepare video</button>'+
-    '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ How it works</button>';
+    '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ How it works</button>'+
+    '<button class="video-btn" onclick="resetAll()">↺ Start over</button>';
 }
 function onPrepareVideo(mode){
   const ov=document.getElementById(mode==='split'?'videoOverlaySplit':'videoOverlay');
