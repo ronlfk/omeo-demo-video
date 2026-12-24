@@ -175,7 +175,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 @keyframes tourpulse{0%{box-shadow:0 0 0 0 rgba(255,136,120,.5)}70%{box-shadow:0 0 0 16px rgba(255,136,120,0)}100%{box-shadow:0 0 0 0 rgba(255,136,120,0)}}
 .tour-hand{position:absolute;font-size:30px;line-height:1;pointer-events:none;transition:all .4s cubic-bezier(.16,1,.3,1);animation:tourtap 1.5s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.7))}
 @keyframes tourtap{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-11px) scale(.86)}}
-.tour-card{position:absolute;direction:rtl;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.65);transition:all .4s cubic-bezier(.16,1,.3,1)}
+.tour-card{position:absolute;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.65);transition:all .4s cubic-bezier(.16,1,.3,1)}
 .tour-step{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--warm-text);margin-bottom:5px}
 .tour-title{font-size:16px;font-weight:800;color:var(--fg);margin-bottom:6px;line-height:1.35}
 .tour-body{font-size:13px;line-height:1.65;color:var(--fg-2)}
@@ -184,8 +184,8 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 .tour-btn{font-size:13px;font-weight:700;border-radius:999px;padding:8px 18px;background:var(--raised);color:var(--fg);transition:background .15s}
 .tour-btn:hover{background:var(--raised-2)}
 .tour-btn.p{background:var(--grad);color:#fff}
-.tour-skip{margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--fg-3);padding:6px}
-.video-note{direction:rtl;font-size:12px;font-weight:700;color:var(--fg-2);text-align:center;line-height:1.5;width:100%}
+.tour-skip{margin-inline-end:auto;font-size:12px;font-weight:700;color:var(--fg-3);padding:6px}
+.video-note{font-size:12px;font-weight:700;color:var(--fg-2);text-align:center;line-height:1.5;width:100%}
 .video-note b{color:var(--warm-text)}
 .video-btn{font-size:13px;font-weight:700;color:var(--fg-2);background:var(--raised);border-radius:999px;padding:8px 18px;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
 .video-btn:hover{background:var(--raised-2)}
@@ -295,7 +295,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 <div id="s-setup">
   <div class="setup-hdr">
     <div class="wm">omeo<span>.chat</span></div>
-    <button class="tour-open" onclick="startTour('setup')">❓ איך זה עובד</button>
+    <button class="tour-open" onclick="startTour('setup')">❓ How it works</button>
     <div class="step-pill" id="step-pill">Step 1 of 2</div>
   </div>
   <div class="step-title" id="step-title">Who are you?</div>
@@ -355,8 +355,8 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
       </button>
     </div>
     <div class="video-tools" id="videoTools">
-      <button class="video-btn" id="videoToolsBtn" onclick="onEndChatForVideo('single')">🏁 סיום שיחה</button>
-      <button class="video-btn" onclick="startTour('single')">❓ איך זה עובד</button>
+      <button class="video-btn" id="videoToolsBtn" onclick="onEndChatForVideo('single')">🏁 Done writing</button>
+      <button class="video-btn" onclick="startTour('single')">❓ How it works</button>
     </div>
     <div class="video-overlay" id="videoOverlay"></div>
   </div>
@@ -391,8 +391,8 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
         </button>
       </div>
       <div class="video-tools" id="videoToolsSplitBar">
-        <button class="video-btn" id="videoToolsBtnSplit" onclick="onEndChatForVideo('split')">🏁 סיום שיחה</button>
-        <button class="video-btn" onclick="startTour('split')">❓ איך זה עובד</button>
+        <button class="video-btn" id="videoToolsBtnSplit" onclick="onEndChatForVideo('split')">🏁 Done writing</button>
+        <button class="video-btn" onclick="startTour('split')">❓ How it works</button>
       </div>
     </div>
   </div>
@@ -876,24 +876,24 @@ let TOUR=[], tourIdx=0, tourMode='split';
 
 function tourStepsFor(mode){
   if(mode==='setup')return[
-    {title:'ברוך הבא 👋',body:'הכלי הזה בונה שיחה מדומה שנראית כמו האתר האמיתי, כדי שתוכל לצלם ממנה סרטון. ניקח אותך צעד-צעד.'},
-    {sel:'.users-scroll',title:'שלב 1 — בחר את עצמך',body:'אלה הפרופילים. לחץ על הפרופיל ש<b>אתה</b> תהיה בשיחה.'},
-    {sel:'#btn-row-next',title:'ואז הצד השני',body:'לחץ <b>Next</b>, ובאותו מסך בחר את הפרופיל של מי שמדבר איתך.'},
-    {title:'ואיך פותחים?',body:'בסוף תתבקש לבחור תצוגה. <b>Split View</b> מראה את שני הצדדים במסך אחד — זו התצוגה הכי נוחה לצילום.'}
+    {title:'Welcome 👋',body:'This tool builds a fake conversation that looks exactly like the real site, so you can record a video from it. We’ll walk you through it.'},
+    {sel:'.users-scroll',title:'Step 1 — pick yourself',body:'These are the profiles. Tap the one <b>you</b> will be in the conversation.'},
+    {sel:'#btn-row-next',title:'Then the other side',body:'Hit <b>Next</b>, and on the same screen pick the profile of whoever is talking to you.'},
+    {title:'How to open it',body:'At the end you’ll choose a view. <b>Split View</b> shows both sides on one screen — the easiest one to record.'}
   ];
   const isSplit=mode==='split';
   const inp=isSplit?'#sia':'#ti', del=isSplit?'#sia-delay':'#ti-delay';
   const btn=isSplit?'#videoToolsBtnSplit':'#videoToolsBtn';
   const top=isSplit?'.brandBar-actions':'.head';
   return[
-    {title:'איך מצלמים סרטון',body:'שלושה שלבים: <b>כותבים תסריט</b>, <b>סוגרים אותו</b>, ואז <b>מצלמים בשידור חי</b>. נעבור על כולם.'},
-    {sel:inp,title:'שלב 1 — כתוב את התסריט',body:'כאן כותבים את השיחה: גם ההודעות שלך וגם התשובות שלה'+(isSplit?', כל צד מהשדה שלו.':'.')+' זה עדיין לא הצילום — רק כתיבה.'},
-    {sel:del,title:'כמה שניות היא תחכה',body:'לפני כל תשובה <b>שלה</b>, קבע כאן כמה שניות היא תחכה לפני שתענה בצילום. זה מה שנותן לשיחה קצב טבעי.'},
-    {sel:btn,title:'שלב 2 — סגור את התסריט',body:'סיימת לכתוב? לחץ <b>🏁 סיום שיחה</b>. כל התשובות שלה נשמרות בתור, ותראה הודעה שאפשר להתחיל לצלם.'},
-    {sel:btn,title:'עכשיו תתחיל להקליט',body:'הפעל הקלטת מסך, ואז לחץ <b>🎬 הכן סרטון</b> — ייפתח מסך הבית של האתר האמיתי, בדיוק כמו שמשתמש רואה אותו.'},
-    {title:'מסך הבית והחיפוש',body:'שם תלחץ <b>START CHATTING</b>. תרוץ אנימציית חיפוש אמיתית, ואז הצ׳אט ייפתח ריק — מוכן לצילום.'},
-    {sel:inp,title:'שלב 3 — דבר איתה בשידור חי',body:'מכאן פשוט תכתוב. אחרי <b>כל</b> הודעה שתשלח, היא תתחיל להקליד ותענה לבד — לפי התור והשניות שקבעת. לא חייב לכתוב בדיוק מה שכתבת בתסריט.'},
-    {sel:top,title:'רוצה טייק נוסף?',body:'<b>✕</b> מנקה את הצ׳אט ומחזיר את התור להתחלה, כדי לצלם שוב. <b>+</b> מחזיר אותך לבחירת הפרופילים.'}
+    {title:'How to record a video',body:'Three steps: <b>write a script</b>, <b>lock it in</b>, then <b>record live</b>. Let’s go through them.'},
+    {sel:inp,title:'Step 1 — write the script',body:'Type the whole conversation here: your messages and her replies'+(isSplit?', each side from its own field.':'.')+' This is not the recording yet — just writing.'},
+    {sel:del,title:'How long she waits',body:'Before each of <b>her</b> replies, set how many seconds she waits before answering while you record. That is what gives the chat a natural rhythm.'},
+    {sel:btn,title:'Step 2 — lock the script',body:'Finished writing? Hit <b>🏁 Done writing</b>. All her replies are saved to a queue, and you will see a note that you can start recording.'},
+    {sel:btn,title:'Now start recording',body:'Start your screen recorder, then hit <b>🎬 Prepare video</b> — the real site’s home screen opens, exactly as a user sees it.'},
+    {title:'Home screen and matching',body:'There you hit <b>START CHATTING</b>. A real searching animation runs, and then the chat opens empty — ready to record.'},
+    {sel:inp,title:'Step 3 — talk to her live',body:'From here just type. After <b>every</b> message you send, she starts typing and replies on her own — following the queue and the seconds you set. You do not have to type exactly what you wrote in the script.'},
+    {sel:top,title:'Want another take?',body:'<b>✕</b> clears the chat and resets the queue to the start, so you can record again. <b>+</b> takes you back to picking profiles.'}
   ];
 }
 
@@ -923,13 +923,13 @@ function drawTourStep(){
   const hole=document.getElementById('tourHole'), ring=document.getElementById('tourRing');
   const hand=document.getElementById('tourHand'), card=document.getElementById('tourCard');
   card.innerHTML=
-    '<div class="tour-step">שלב '+(tourIdx+1)+' מתוך '+TOUR.length+'</div>'+
+    '<div class="tour-step">Step '+(tourIdx+1)+' of '+TOUR.length+'</div>'+
     '<div class="tour-title">'+s.title+'</div>'+
     '<div class="tour-body">'+s.body+'</div>'+
     '<div class="tour-btns">'+
-      (tourIdx>0?'<button class="tour-btn" onclick="tourGo(-1)">הקודם</button>':'')+
-      '<button class="tour-btn p" onclick="tourGo(1)">'+(tourIdx===TOUR.length-1?'הבנתי, קדימה':'הבא')+'</button>'+
-      '<button class="tour-skip" onclick="endTour()">דלג</button>'+
+      '<button class="tour-skip" onclick="endTour()">Skip</button>'+
+      (tourIdx>0?'<button class="tour-btn" onclick="tourGo(-1)">Back</button>':'')+
+      '<button class="tour-btn p" onclick="tourGo(1)">'+(tourIdx===TOUR.length-1?'Got it':'Next')+'</button>'+
     '</div>';
   const el=s.sel?document.querySelector(s.sel):null;
   const r=(el&&el.offsetParent!==null)?el.getBoundingClientRect():null;
@@ -1048,9 +1048,9 @@ function onEndChatForVideo(mode){
   const btnId=mode==='split'?'videoToolsBtnSplit':'videoToolsBtn';
   const bar=document.getElementById(mode==='split'?'videoToolsSplitBar':'videoTools');
   bar.innerHTML=
-    '<div class="video-note">🎬 <b>אפשר להתחיל לצלם.</b> '+items.length+' תשובות מוכנות — אחרי כל הודעה שתשלח היא תענה לבד.</div>'+
-    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 הכן סרטון</button>'+
-    '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ איך זה עובד</button>';
+    '<div class="video-note">🎬 <b>Ready to record.</b> '+items.length+' replies queued — after every message you send, she replies on her own.</div>'+
+    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 Prepare video</button>'+
+    '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ How it works</button>';
 }
 function onPrepareVideo(mode){
   const ov=document.getElementById(mode==='split'?'videoOverlaySplit':'videoOverlay');
