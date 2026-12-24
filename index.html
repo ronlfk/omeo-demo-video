@@ -354,11 +354,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 19V5" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12l7-7 7 7" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <div class="video-tools" id="videoTools">
-      <button class="video-btn" id="videoToolsBtn" onclick="onEndChatForVideo('single')">🏁 Done writing</button>
-      <button class="video-btn" onclick="startTour('single')">❓ How it works</button>
-      <button class="video-btn" onclick="resetAll()">↺ Start over</button>
-    </div>
+    <div class="video-tools" id="videoTools"></div>
     <div class="video-overlay" id="videoOverlay"></div>
   </div>
 </div>
@@ -760,6 +756,24 @@ function launch(mode){
   }
 }
 function goHome(){location.href=location.origin+location.pathname;}
+function goSplit(){location.href=location.origin+location.pathname+'?split=1';}
+// This window is one side of the conversation, the way a real user sees it: it records,
+// it never writes the script. Writing one needs both sides, which is Split View.
+function renderSingleTools(){
+  const bar=document.getElementById('videoTools'); if(!bar)return;
+  const tail='<button class="video-btn" onclick="startTour(\'single\')">❓ How it works</button>'+
+    '<button class="video-btn" onclick="resetAll()">↺ Start over</button>';
+  const sel=getSel(), me=byId(sel[mySide]), q=getQueue();
+  if(mySide!=='a'){
+    bar.innerHTML='<div class="video-note">👀 <b>This is '+(me?esc(me.name):'the other side')+'’s window.</b> Record from the other one — this one only receives.</div>'+tail;
+  } else if(q.items&&q.items.length){
+    bar.innerHTML='<div class="video-note">🎬 <b>Ready to record.</b> '+q.items.length+' replies queued — after every message you send, she replies on her own.</div>'+
+      '<button class="video-btn primary" onclick="onPrepareVideo(\'single\')">🎬 Prepare video</button>'+tail;
+  } else {
+    bar.innerHTML='<div class="video-note">✍️ <b>No script yet.</b> Write it in <b>Split View</b> — preparing a video needs both sides on one screen.</div>'+
+      '<button class="video-btn primary" onclick="goSplit()">⬛ Open Split View</button>'+tail;
+  }
+}
 function resetAll(){
   if(!confirm('Start over? This clears the conversation, the queued replies and the chosen profiles.'))return;
   clearMsgs();
@@ -896,6 +910,12 @@ function tourStepsFor(mode){
     {sel:'#btn-row-next',title:'Then the other side',body:'Hit <b>Next</b>, and on the same screen pick the profile of whoever is talking to you.'},
     {title:'How to open it',body:'At the end you’ll choose a view. <b>Split View</b> shows both sides on one screen — the easiest one to record.'}
   ];
+  if(mode==='single')return[
+    {title:'Recording window 🎥',body:'This window is <b>one side</b> of the conversation, exactly as a real user sees it. The script isn’t written here — it’s written in <b>Split View</b>, where you control both sides.'},
+    {sel:'#videoTools',title:'Start recording',body:'Start your screen recorder, then hit <b>🎬 Prepare video</b> — the real site’s home screen opens, you hit <b>START CHATTING</b>, and the chat opens empty.'},
+    {sel:'#ti',title:'Talk to her live',body:'From here just type. After <b>every</b> message you send, she starts typing and her next scripted reply lands after the seconds you gave it.'},
+    {sel:'.head',title:'Want another take?',body:'<b>✕</b> clears the chat and resets the queue to the start. <b>+</b> takes you back to the profile picker.'}
+  ];
   const isSplit=mode==='split';
   const inp=isSplit?'#sia':'#ti', del=isSplit?'#sia-delay':'#ti-delay';
   const btn=isSplit?'#videoToolsBtnSplit':'#videoToolsBtn';
@@ -1022,6 +1042,9 @@ function initChat(){
     const sig=JSON.stringify(getMsgs())+'|'+isTyp(partner);
     if(sig!==chatSig){chatSig=sig;renderChat();}
   },700);
+  const delInp=document.getElementById('ti-delay'); if(delInp)delInp.style.display='none';
+  renderSingleTools();
+  window.addEventListener('storage',e=>{if(e.key===QK)renderSingleTools();});
   maybeAutoTour('single');
 }
 
