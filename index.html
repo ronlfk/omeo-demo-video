@@ -751,8 +751,17 @@ function launch(mode){
   else{
     const sw=screen.availWidth||window.outerWidth, sh=screen.availHeight||window.outerHeight;
     const half=Math.floor(sw/2), f='resizable=yes,scrollbars=yes,width='+half+',height='+sh;
-    window.open(base+'?side=a','omeo_a',f+',left=0,top=0');
-    window.open(base+'?side=b','omeo_b',f+',left='+half+',top=0');
+    // A window.open onto a name that is already open reuses that window and drops the
+    // size and position, so a second click looked like only one window opened. Unique
+    // names each time, then place them explicitly in case the browser ignored the hints.
+    const stamp=Date.now();
+    const wA=window.open(base+'?side=a','omeo_a_'+stamp,f+',left=0,top=0');
+    const wB=window.open(base+'?side=b','omeo_b_'+stamp,f+',left='+half+',top=0');
+    [[wA,0],[wB,half]].forEach(function(p){
+      if(!p[0])return;
+      try{p[0].resizeTo(half,sh);p[0].moveTo(p[1],0);}catch(e){}
+    });
+    if(!wA||!wB)alert('Your browser blocked one of the windows. Allow pop-ups for this page, then hit Two Windows again.');
   }
 }
 function goHome(){location.href=location.origin+location.pathname;}
