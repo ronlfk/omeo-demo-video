@@ -164,7 +164,27 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 .sp .sendbtn{width:36px;height:36px}
 .sp .msg-av{width:22px;height:22px}
 
+.tour-open{font-size:11px;font-weight:800;color:var(--fg-2);background:var(--raised);border-radius:999px;padding:6px 12px;margin-inline-start:auto;margin-inline-end:8px;flex:none}
+.tour-open:hover{background:var(--raised-2)}
 .video-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 14px;border-top:1px solid var(--line-soft);background:var(--panel);flex:none}
+.tour{position:fixed;inset:0;z-index:12000;display:none}
+.tour.show{display:block}
+.tour.instant *{transition:none!important}
+.tour-hole{position:absolute;border-radius:16px;box-shadow:0 0 0 9999px rgba(8,9,14,.84);transition:all .4s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.tour-ring{position:absolute;border-radius:16px;border:2px solid #FF8878;pointer-events:none;transition:all .4s cubic-bezier(.16,1,.3,1);animation:tourpulse 1.7s ease-out infinite}
+@keyframes tourpulse{0%{box-shadow:0 0 0 0 rgba(255,136,120,.5)}70%{box-shadow:0 0 0 16px rgba(255,136,120,0)}100%{box-shadow:0 0 0 0 rgba(255,136,120,0)}}
+.tour-hand{position:absolute;font-size:30px;line-height:1;pointer-events:none;transition:all .4s cubic-bezier(.16,1,.3,1);animation:tourtap 1.5s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.7))}
+@keyframes tourtap{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-11px) scale(.86)}}
+.tour-card{position:absolute;direction:rtl;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.65);transition:all .4s cubic-bezier(.16,1,.3,1)}
+.tour-step{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--warm-text);margin-bottom:5px}
+.tour-title{font-size:16px;font-weight:800;color:var(--fg);margin-bottom:6px;line-height:1.35}
+.tour-body{font-size:13px;line-height:1.65;color:var(--fg-2)}
+.tour-body b{color:var(--fg);font-weight:800}
+.tour-btns{display:flex;align-items:center;gap:8px;margin-top:14px}
+.tour-btn{font-size:13px;font-weight:700;border-radius:999px;padding:8px 18px;background:var(--raised);color:var(--fg);transition:background .15s}
+.tour-btn:hover{background:var(--raised-2)}
+.tour-btn.p{background:var(--grad);color:#fff}
+.tour-skip{margin-inline-start:auto;font-size:12px;font-weight:700;color:var(--fg-3);padding:6px}
 .video-note{direction:rtl;font-size:12px;font-weight:700;color:var(--fg-2);text-align:center;line-height:1.5;width:100%}
 .video-note b{color:var(--warm-text)}
 .video-btn{font-size:13px;font-weight:700;color:var(--fg-2);background:var(--raised);border-radius:999px;padding:8px 18px;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
@@ -264,10 +284,18 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
 </head>
 <body>
 
+<div class="tour" id="tour" onclick="tourGo(1)">
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-ring" id="tourRing"></div>
+  <div class="tour-hand" id="tourHand">👆</div>
+  <div class="tour-card" id="tourCard" onclick="event.stopPropagation()"></div>
+</div>
+
 <!-- ══ SETUP ══ -->
 <div id="s-setup">
   <div class="setup-hdr">
     <div class="wm">omeo<span>.chat</span></div>
+    <button class="tour-open" onclick="startTour('setup')">❓ איך זה עובד</button>
     <div class="step-pill" id="step-pill">Step 1 of 2</div>
   </div>
   <div class="step-title" id="step-title">Who are you?</div>
@@ -328,6 +356,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
     </div>
     <div class="video-tools" id="videoTools">
       <button class="video-btn" id="videoToolsBtn" onclick="onEndChatForVideo('single')">🏁 סיום שיחה</button>
+      <button class="video-btn" onclick="startTour('single')">❓ איך זה עובד</button>
     </div>
     <div class="video-overlay" id="videoOverlay"></div>
   </div>
@@ -363,6 +392,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--fon
       </div>
       <div class="video-tools" id="videoToolsSplitBar">
         <button class="video-btn" id="videoToolsBtnSplit" onclick="onEndChatForVideo('split')">🏁 סיום שיחה</button>
+        <button class="video-btn" onclick="startTour('split')">❓ איך זה עובד</button>
       </div>
     </div>
   </div>
@@ -839,6 +869,101 @@ function splitSend(side){
 }
 function doClearSplit(){if(!confirm('Clear the chat?'))return;clearMsgs();splitStateA.count=0;splitStateB.count=0;const q=getQueue();q.idx=0;saveQueue(q);renderSplit();}
 
+// A spotlight tour: cuts a hole over the real element, points a hand at it and
+// explains the step. Steps with no selector are centred, with no cutout.
+const TOURK='omeo_v8_tour_v1_';
+let TOUR=[], tourIdx=0, tourMode='split';
+
+function tourStepsFor(mode){
+  if(mode==='setup')return[
+    {title:'ברוך הבא 👋',body:'הכלי הזה בונה שיחה מדומה שנראית כמו האתר האמיתי, כדי שתוכל לצלם ממנה סרטון. ניקח אותך צעד-צעד.'},
+    {sel:'.users-scroll',title:'שלב 1 — בחר את עצמך',body:'אלה הפרופילים. לחץ על הפרופיל ש<b>אתה</b> תהיה בשיחה.'},
+    {sel:'#btn-row-next',title:'ואז הצד השני',body:'לחץ <b>Next</b>, ובאותו מסך בחר את הפרופיל של מי שמדבר איתך.'},
+    {title:'ואיך פותחים?',body:'בסוף תתבקש לבחור תצוגה. <b>Split View</b> מראה את שני הצדדים במסך אחד — זו התצוגה הכי נוחה לצילום.'}
+  ];
+  const isSplit=mode==='split';
+  const inp=isSplit?'#sia':'#ti', del=isSplit?'#sia-delay':'#ti-delay';
+  const btn=isSplit?'#videoToolsBtnSplit':'#videoToolsBtn';
+  const top=isSplit?'.brandBar-actions':'.head';
+  return[
+    {title:'איך מצלמים סרטון',body:'שלושה שלבים: <b>כותבים תסריט</b>, <b>סוגרים אותו</b>, ואז <b>מצלמים בשידור חי</b>. נעבור על כולם.'},
+    {sel:inp,title:'שלב 1 — כתוב את התסריט',body:'כאן כותבים את השיחה: גם ההודעות שלך וגם התשובות שלה'+(isSplit?', כל צד מהשדה שלו.':'.')+' זה עדיין לא הצילום — רק כתיבה.'},
+    {sel:del,title:'כמה שניות היא תחכה',body:'לפני כל תשובה <b>שלה</b>, קבע כאן כמה שניות היא תחכה לפני שתענה בצילום. זה מה שנותן לשיחה קצב טבעי.'},
+    {sel:btn,title:'שלב 2 — סגור את התסריט',body:'סיימת לכתוב? לחץ <b>🏁 סיום שיחה</b>. כל התשובות שלה נשמרות בתור, ותראה הודעה שאפשר להתחיל לצלם.'},
+    {sel:btn,title:'עכשיו תתחיל להקליט',body:'הפעל הקלטת מסך, ואז לחץ <b>🎬 הכן סרטון</b> — ייפתח מסך הבית של האתר האמיתי, בדיוק כמו שמשתמש רואה אותו.'},
+    {title:'מסך הבית והחיפוש',body:'שם תלחץ <b>START CHATTING</b>. תרוץ אנימציית חיפוש אמיתית, ואז הצ׳אט ייפתח ריק — מוכן לצילום.'},
+    {sel:inp,title:'שלב 3 — דבר איתה בשידור חי',body:'מכאן פשוט תכתוב. אחרי <b>כל</b> הודעה שתשלח, היא תתחיל להקליד ותענה לבד — לפי התור והשניות שקבעת. לא חייב לכתוב בדיוק מה שכתבת בתסריט.'},
+    {sel:top,title:'רוצה טייק נוסף?',body:'<b>✕</b> מנקה את הצ׳אט ומחזיר את התור להתחלה, כדי לצלם שוב. <b>+</b> מחזיר אותך לבחירת הפרופילים.'}
+  ];
+}
+
+function startTour(mode){
+  tourMode=mode||tourMode;
+  TOUR=tourStepsFor(tourMode);
+  tourIdx=0;
+  const t=document.getElementById('tour');
+  t.classList.add('show','instant');
+  drawTourStep();
+  setTimeout(()=>t.classList.remove('instant'),60);
+  window.addEventListener('resize',drawTourStep);
+}
+function endTour(){
+  document.getElementById('tour').classList.remove('show');
+  window.removeEventListener('resize',drawTourStep);
+  localStorage.setItem(TOURK+(tourMode==='setup'?'setup':'chat'),'1');
+}
+function tourGo(d){
+  const n=tourIdx+d;
+  if(n<0)return;
+  if(n>=TOUR.length){endTour();return;}
+  tourIdx=n; drawTourStep();
+}
+function drawTourStep(){
+  const s=TOUR[tourIdx];
+  const hole=document.getElementById('tourHole'), ring=document.getElementById('tourRing');
+  const hand=document.getElementById('tourHand'), card=document.getElementById('tourCard');
+  card.innerHTML=
+    '<div class="tour-step">שלב '+(tourIdx+1)+' מתוך '+TOUR.length+'</div>'+
+    '<div class="tour-title">'+s.title+'</div>'+
+    '<div class="tour-body">'+s.body+'</div>'+
+    '<div class="tour-btns">'+
+      (tourIdx>0?'<button class="tour-btn" onclick="tourGo(-1)">הקודם</button>':'')+
+      '<button class="tour-btn p" onclick="tourGo(1)">'+(tourIdx===TOUR.length-1?'הבנתי, קדימה':'הבא')+'</button>'+
+      '<button class="tour-skip" onclick="endTour()">דלג</button>'+
+    '</div>';
+  const el=s.sel?document.querySelector(s.sel):null;
+  const r=(el&&el.offsetParent!==null)?el.getBoundingClientRect():null;
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const cw=card.offsetWidth, ch=card.offsetHeight;
+  if(r&&r.width>0&&r.height>0){
+    const p=8, hx=r.left-p, hy=r.top-p, hw=r.width+p*2, hh=r.height+p*2;
+    [hole,ring].forEach(n=>{n.style.left=hx+'px';n.style.top=hy+'px';n.style.width=hw+'px';n.style.height=hh+'px';});
+    ring.style.display='block';
+    // Put the card on the side that actually fits the whole card, so clamping
+    // can never drag it back over the element it is pointing at.
+    const roomBelow=vh-r.bottom-70, roomAbove=r.top-70;
+    const below=roomBelow>=ch||roomBelow>roomAbove;
+    hand.style.display='block';
+    hand.textContent=below?'👆':'👇';
+    hand.style.left=(r.left+r.width/2-18)+'px';
+    hand.style.top=(below?r.bottom+12:r.top-46)+'px';
+    let top=below?r.bottom+58:r.top-ch-58;
+    top=Math.max(12,Math.min(top,vh-ch-12));
+    card.style.left=Math.max(12,Math.min(r.left+r.width/2-cw/2,vw-cw-12))+'px';
+    card.style.top=top+'px';
+  } else {
+    hole.style.left=(vw/2)+'px'; hole.style.top=(vh/2)+'px';
+    hole.style.width='0px'; hole.style.height='0px';
+    ring.style.display='none'; hand.style.display='none';
+    card.style.left=Math.max(12,vw/2-cw/2)+'px';
+    card.style.top=Math.max(12,vh/2-ch/2)+'px';
+  }
+}
+function maybeAutoTour(mode){
+  if(localStorage.getItem(TOURK+(mode==='setup'?'setup':'chat')))return;
+  setTimeout(()=>startTour(mode),800);
+}
+
 function init(){
   if(SPLIT){initSplit();return;}
   if(SIDE==='a'||SIDE==='b'){initChat();return;}
@@ -851,6 +976,7 @@ function initSetup(){
   const lr=document.createElement('div'); lr.className='btn-row'; lr.id='btn-row-launch'; lr.style.display='none';
   lr.innerHTML='<button class="sbtn p" onclick="launch(\'windows\')">📱 Two Windows</button><button class="sbtn s" onclick="launch(\'split\')">⬛ Split View</button>';
   footer.appendChild(lr);
+  maybeAutoTour('setup');
 }
 
 function initChat(){
@@ -881,6 +1007,7 @@ function initChat(){
     const sig=JSON.stringify(getMsgs())+'|'+isTyp(partner);
     if(sig!==chatSig){chatSig=sig;renderChat();}
   },700);
+  maybeAutoTour('single');
 }
 
 function initSplit(){
@@ -910,6 +1037,7 @@ function initSplit(){
     const sig=JSON.stringify(getMsgs())+'|'+isTyp('a')+'|'+isTyp('b');
     if(sig!==splitSig){splitSig=sig;renderSplit();}
   },700);
+  maybeAutoTour('split');
 }
 
 
@@ -921,7 +1049,8 @@ function onEndChatForVideo(mode){
   const bar=document.getElementById(mode==='split'?'videoToolsSplitBar':'videoTools');
   bar.innerHTML=
     '<div class="video-note">🎬 <b>אפשר להתחיל לצלם.</b> '+items.length+' תשובות מוכנות — אחרי כל הודעה שתשלח היא תענה לבד.</div>'+
-    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 הכן סרטון</button>';
+    '<button class="video-btn primary" id="'+btnId+'" onclick="onPrepareVideo(\''+mode+'\')">🎬 הכן סרטון</button>'+
+    '<button class="video-btn" onclick="startTour(\''+mode+'\')">❓ איך זה עובד</button>';
 }
 function onPrepareVideo(mode){
   const ov=document.getElementById(mode==='split'?'videoOverlaySplit':'videoOverlay');
