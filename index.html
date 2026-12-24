@@ -918,7 +918,8 @@ function tourStepsFor(mode){
     {title:'The two steps',body:'Then hit <b>✍️ Write the script</b> — both sides on one screen. When it is locked you are handed to the recording window. <b>🎥 Record</b> goes straight there, for a script you already wrote.'}
   ];
   if(mode==='single')return[
-    {title:'Recording window 🎥',body:'This window is <b>one side</b> of the conversation, exactly as a real user sees it. The script isn’t written here — it’s written in <b>Split View</b>, where you control both sides.'},
+    {title:'Her replies are ready 🎬',body:'Everything she says here is <b>already written</b> — the replies you typed in Split View. You just talk to her, and each one comes out on its own, after the seconds you gave it.'},
+    {title:'This is the recording window',body:'It shows <b>one side</b> of the conversation, exactly as a real user sees it. Nothing is written here — writing happens in <b>Split View</b>, where you control both sides.'},
     {sel:'#videoTools',title:'Start recording',body:'Start your screen recorder, then hit <b>🎬 Prepare video</b> — the real site’s home screen opens, you hit <b>START CHATTING</b>, and the chat opens empty.'},
     {sel:'#ti',title:'Talk to her live',body:'From here just type. After <b>every</b> message you send, she starts typing and her next scripted reply lands after the seconds you gave it.'},
     {sel:'.head',title:'Want another take?',body:'<b>✕</b> clears the chat and resets the queue to the start. <b>+</b> takes you back to the profile picker.'}
@@ -952,7 +953,7 @@ function startTour(mode){
 function endTour(){
   document.getElementById('tour').classList.remove('show');
   window.removeEventListener('resize',drawTourStep);
-  localStorage.setItem(TOURK+(tourMode==='setup'?'setup':'chat'),'1');
+  localStorage.setItem(TOURK+tourMode,'1');
 }
 function tourGo(d){
   const n=tourIdx+d;
@@ -1002,7 +1003,7 @@ function drawTourStep(){
   }
 }
 function maybeAutoTour(mode){
-  if(localStorage.getItem(TOURK+(mode==='setup'?'setup':'chat')))return;
+  if(localStorage.getItem(TOURK+mode))return;
   setTimeout(()=>startTour(mode),800);
 }
 
